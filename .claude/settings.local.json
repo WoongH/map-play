@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(scripts/create-new-feature.sh:*)",
+      "Bash(chmod:*)",
+      "Bash(scripts/setup-plan.sh:*)",
+      "Bash(/Users/woong/GroundZero/location/map-play/scripts/update-agent-context.sh:*)",
+      "Bash(scripts/check-task-prerequisites.sh:*)",
+      "Bash(npm install)",
+      "Bash(npm run test:unit:*)",
+      "Bash(npm run test:integration:*)",
+      "WebFetch(domain:localhost)",
+      "Bash(npm test:*)",
+      "Bash(curl:*)",
+      "Bash(node:*)",
+      "Bash(npx cypress run:*)",
+      "Bash(git add:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

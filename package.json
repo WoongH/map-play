@@ -1,0 +1,59 @@
+{
+  "name": "interactive-map-application",
+  "version": "1.0.0",
+  "description": "A client-side interactive map application with GPS coordinate input using Leaflet.js and OpenStreetMap",
+  "main": "index.html",
+  "scripts": {
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:integration": "jest --testPathPattern=integration",
+    "test:unit": "jest --testPathPattern=unit",
+    "test:e2e": "cypress run",
+    "test:e2e:open": "cypress open",
+    "test:all": "npm run test:unit && npm run test:integration && npm run test:e2e",
+    "serve": "python3 -m http.server 8000",
+    "dev": "python3 -m http.server 8000"
+  },
+  "keywords": [
+    "map",
+    "leaflet",
+    "gps",
+    "coordinates",
+    "interactive",
+    "javascript",
+    "html5"
+  ],
+  "author": "Interactive Map Team",
+  "license": "MIT",
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.7.0",
+    "cypress": "^13.6.0",
+    "@jest/globals": "^29.7.0"
+  },
+  "jest": {
+    "testEnvironment": "jsdom",
+    "setupFilesAfterEnv": ["<rootDir>/tests/jest.setup.js"],
+    "testPathIgnorePatterns": [
+      "<rootDir>/node_modules/",
+      "<rootDir>/cypress/"
+    ],
+    "collectCoverageFrom": [
+      "src/**/*.js",
+      "!src/**/*.test.js"
+    ],
+    "coverageDirectory": "coverage",
+    "coverageReporters": ["text", "lcov", "html"],
+    "testMatch": [
+      "<rootDir>/tests/unit/**/*.js",
+      "<rootDir>/tests/integration/**/*.js"
+    ]
+  },
+  "browserslist": [
+    "defaults",
+    "not ie 11",
+    "not and_qq > 0",
+    "not and_uc > 0"
+  ]
+}
