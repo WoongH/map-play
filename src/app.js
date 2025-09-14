@@ -16,16 +16,19 @@ class App {
     constructor() {
         this.coordinateValidator = null;
         this.mapManager = null;
+        this.urlParser = null;
         this.inputElement = null;
         this.errorElement = null;
         this.debounceTimer = null;
         this.debounceDelay = 300; // ms
-        
+        this.urlSyncEnabled = false;
+
         // Bind methods to preserve 'this' context
         this.handleInput = this.handleInput.bind(this);
         this.handleKeyDown = this.handleKeyDown.bind(this);
         this.handleMapClick = this.handleMapClick.bind(this);
         this.handleWindowResize = this.handleWindowResize.bind(this);
+        this.handlePopState = this.handlePopState.bind(this);
     }
 
     /**
@@ -37,6 +40,10 @@ class App {
             // Initialize modules
             this.coordinateValidator = new CoordinateValidator();
             this.mapManager = new MapManager('map');
+
+            // Initialize URLParser (global or imported)
+            const URLParserClass = (typeof window !== 'undefined' && window.URLParser) ? window.URLParser : URLParser;
+            this.urlParser = new URLParserClass();
 
             // Get DOM elements
             this.inputElement = document.getElementById('coordinates');
@@ -55,6 +62,12 @@ class App {
 
             // Set up keyboard shortcuts
             this.mapManager.setupKeyboardShortcuts();
+
+            // Initialize from URL parameters
+            this.initializeFromURL();
+
+            // Enable URL synchronization
+            this.enableURLSync();
 
             console.log('Interactive Map Application initialized successfully');
 
@@ -157,7 +170,7 @@ class App {
 
     /**
      * Handles valid coordinates by updating map and showing success state
-     * 
+     *
      * @param {number} latitude - Valid latitude
      * @param {number} longitude - Valid longitude
      */
@@ -165,7 +178,7 @@ class App {
         try {
             // Clear any existing errors
             this.clearError();
-            
+
             // Show success state
             this.showSuccessState();
 
@@ -175,6 +188,9 @@ class App {
             // Add marker with coordinate popup
             const popupContent = `${latitude}, ${longitude}`;
             this.mapManager.addMarker(latitude, longitude, popupContent);
+
+            // Update URL if sync is enabled
+            this.updateURL();
 
         } catch (error) {
             console.error('Error updating map:', error);
@@ -194,20 +210,20 @@ class App {
 
     /**
      * Handles map click events to update input field
-     * 
+     *
      * @param {Object} event - Leaflet map click event
      */
     handleMapClick(event) {
         if (event.latlng) {
             const lat = event.latlng.lat;
             const lng = event.latlng.lng;
-            
+
             // Format coordinates to 4 decimal places
             const formattedCoordinates = this.coordinateValidator.formatCoordinates(lat, lng, 4);
-            
+
             // Update input field
             this.inputElement.value = formattedCoordinates;
-            
+
             // Trigger validation
             this.validateAndUpdateMap();
         }
@@ -324,10 +340,123 @@ class App {
         if (this.inputElement) {
             this.inputElement.value = '';
         }
-        
+
         this.clearError();
         this.clearSuccessState();
         this.mapManager.removeMarker();
+    }
+
+    /**
+     * Initializes application from URL parameters
+     */
+    initializeFromURL() {
+        if (!this.urlParser) {
+            return;
+        }
+
+        try {
+            const params = this.urlParser.parse();
+            const validation = this.urlParser.validate(params);
+
+            if (!validation.isValid) {
+                if (validation.errors.length > 0) {
+                    this.showError(validation.errors[0]);
+                }
+                return;
+            }
+
+            // Load coordinates from URL
+            if (params.latitude && params.longitude) {
+                // Format coordinates for display
+                const formattedCoords = this.coordinateValidator.formatCoordinates(
+                    params.latitude,
+                    params.longitude
+                );
+
+                // Set input field value
+                this.inputElement.value = formattedCoords;
+
+                // Update map
+                this.handleValidCoordinates(params.latitude, params.longitude);
+
+                // Set zoom if specified
+                if (params.zoom) {
+                    const zoom = parseInt(params.zoom);
+                    this.mapManager.updateLocation(params.latitude, params.longitude, zoom);
+                }
+            }
+        } catch (error) {
+            console.error('Error initializing from URL:', error);
+        }
+    }
+
+    /**
+     * Enables URL synchronization with coordinate changes
+     */
+    enableURLSync() {
+        this.urlSyncEnabled = true;
+
+        // Set up browser history handling
+        this.setupHistoryHandling();
+    }
+
+    /**
+     * Disables URL synchronization
+     */
+    disableURLSync() {
+        this.urlSyncEnabled = false;
+    }
+
+    /**
+     * Sets up browser history handling for back/forward navigation
+     */
+    setupHistoryHandling() {
+        if (typeof window !== 'undefined' && window.addEventListener) {
+            window.addEventListener('popstate', this.handlePopState);
+        }
+    }
+
+    /**
+     * Handles browser back/forward navigation
+     *
+     * @param {PopStateEvent} event - Browser popstate event
+     */
+    handlePopState(event) {
+        // Temporarily disable URL sync to prevent loops
+        const wasEnabled = this.urlSyncEnabled;
+        this.urlSyncEnabled = false;
+
+        try {
+            // Re-initialize from current URL
+            this.initializeFromURL();
+        } finally {
+            // Re-enable URL sync
+            this.urlSyncEnabled = wasEnabled;
+        }
+    }
+
+    /**
+     * Updates URL with current coordinates
+     */
+    updateURL() {
+        if (!this.urlSyncEnabled || !this.urlParser) {
+            return;
+        }
+
+        const coordinates = this.getCurrentCoordinates();
+        if (coordinates) {
+            try {
+                const zoom = this.mapManager.getCurrentZoom();
+                const marker = this.mapManager.currentMarker !== null;
+
+                this.urlParser.updateURL(coordinates.latitude, coordinates.longitude, {
+                    zoom: zoom,
+                    marker: marker
+                });
+            } catch (error) {
+                console.warn('Failed to update URL:', error);
+            }
+        }
     }
 
     /**
@@ -349,6 +478,7 @@ class App {
         }
 
         window.removeEventListener('resize', this.handleWindowResize);
+        window.removeEventListener('popstate', this.handlePopState);
 
         // Destroy map
         if (this.mapManager) {
@@ -358,8 +488,10 @@ class App {
         // Clear references
         this.coordinateValidator = null;
         this.mapManager = null;
+        this.urlParser = null;
         this.inputElement = null;
         this.errorElement = null;
+        this.urlSyncEnabled = false;
     }
 }
 

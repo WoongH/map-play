@@ -328,6 +328,90 @@ class MapManager {
     }
 
     /**
+     * Initializes map from URL parameters
+     *
+     * @param {string} urlString - Optional URL string to parse (defaults to window.location)
+     */
+    initializeFromURL(urlString = null) {
+        try {
+            // Use global URLParser if available, otherwise create one
+            const URLParserClass = (typeof window !== 'undefined' && window.URLParser) ? window.URLParser : URLParser;
+            const urlParser = new URLParserClass();
+            const params = urlParser.parse(urlString);
+            const validation = urlParser.validate(params);
+
+            if (!validation.isValid) {
+                console.warn('Invalid URL parameters:', validation.errors);
+                return;
+            }
+
+            // Initialize map from URL coordinates
+            if (params.latitude && params.longitude) {
+                const zoom = params.zoom ? parseInt(params.zoom) : this.LOCATION_ZOOM;
+                this.updateLocation(params.latitude, params.longitude, zoom);
+
+                // Add marker unless explicitly disabled
+                const showMarker = params.marker === undefined || params.marker === 'true' || params.marker === '1';
+                if (showMarker) {
+                    const popupContent = `${params.latitude}, ${params.longitude}`;
+                    this.addMarker(params.latitude, params.longitude, popupContent);
+                }
+            } else if (params.zoom) {
+                // Just zoom without coordinates
+                const zoom = parseInt(params.zoom);
+                if (zoom >= this.MIN_ZOOM && zoom <= this.MAX_ZOOM) {
+                    this.currentZoom = zoom;
+                    if (this.mapInstance) {
+                        this.mapInstance.setView([this.currentLatitude, this.currentLongitude], zoom);
+                    }
+                }
+            }
+        } catch (error) {
+            console.error('Error initializing map from URL:', error);
+        }
+    }
+
+    /**
+     * Updates URL with current map state
+     *
+     * @param {Object} options - Additional options (preserveExisting)
+     */
+    updateURL(options = {}) {
+        if (typeof window === 'undefined' || !window.URLParser) {
+            return;
+        }
+
+        try {
+            const urlParser = new URLParser();
+
+            // Build URL parameters
+            const urlOptions = {
+                zoom: this.getCurrentZoom(),
+                marker: this.currentMarker !== null
+            };
+
+            // Update URL
+            urlParser.updateURL(this.currentLatitude, this.currentLongitude, urlOptions);
+        } catch (error) {
+            console.warn('Failed to update URL:', error);
+        }
+    }
+
+    /**
+     * Gets current map state as URL parameters
+     *
+     * @returns {Object} Current map state parameters
+     */
+    getCurrentURLState() {
+        return {
+            latitude: this.currentLatitude,
+            longitude: this.currentLongitude,
+            zoom: this.getCurrentZoom(),
+            marker: this.currentMarker !== null
+        };
+    }
+
+    /**
      * Destroys the map instance and cleans up resources
      */
     destroy() {

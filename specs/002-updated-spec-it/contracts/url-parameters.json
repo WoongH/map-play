@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "URL Parameters Schema",
+  "description": "Schema for GPS coordinate URL parameters",
+  "type": "object",
+  "properties": {
+    "coords": {
+      "type": "string",
+      "pattern": "^-?\\d{1,2}(\\.\\d{1,6})?,-?\\d{1,3}(\\.\\d{1,6})?$",
+      "description": "Comma-separated latitude,longitude in decimal degrees",
+      "examples": ["40.7128,-74.0060", "51.5074,-0.1278", "-33.8688,151.2093"]
+    },
+    "zoom": {
+      "type": "string",
+      "pattern": "^([2-9]|1[0-8])$",
+      "description": "Map zoom level between 2 and 18",
+      "examples": ["2", "10", "15", "18"]
+    },
+    "marker": {
+      "type": "string",
+      "enum": ["true", "false", "1", "0"],
+      "description": "Whether to show a marker at the coordinates",
+      "default": "true"
+    }
+  },
+  "additionalProperties": true,
+  "examples": [
+    {
+      "coords": "40.7128,-74.0060",
+      "zoom": "15"
+    },
+    {
+      "coords": "51.5074,-0.1278",
+      "zoom": "12",
+      "marker": "true"
+    },
+    {
+      "coords": "-33.8688,151.2093"
+    }
+  ]
+}

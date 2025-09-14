@@ -1,6 +1,6 @@
 # Interactive Map Application Development Guidelines
 
-Auto-generated from feature plans. Last updated: 2025-09-11
+Auto-generated from feature plans. Last updated: 2025-09-12
 
 ## Active Technologies
 - **HTML5** + **JavaScript ES6+** (001-build-an-application)
@@ -8,12 +8,15 @@ Auto-generated from feature plans. Last updated: 2025-09-11
 - **OpenStreetMap** for map tiles
 - **Jest** for unit testing
 - **Cypress** for E2E testing
+- **GitHub Pages** for deployment (002-updated-spec-it)
+- **URLSearchParams API** for URL parameter parsing (002-updated-spec-it)
 
 ## Project Structure
 ```
 src/
 ├── coordinate-validator.js  # GPS input validation module
 ├── map-manager.js           # Map operations module
+├── url-parser.js            # URL parameter parsing module (NEW)
 └── app.js                   # Main application controller
 
 tests/
@@ -22,6 +25,9 @@ tests/
 └── e2e/                     # Cypress E2E tests
 
 index.html                   # Single-page application
+.github/
+└── workflows/
+    └── deploy.yml           # GitHub Actions deployment
 ```
 
 ## Commands
@@ -37,7 +43,8 @@ npm run test:e2e            # Run E2E tests
 npm run test:all            # Run all tests
 
 # Deployment
-# Push to GitHub Pages or drag to Netlify
+git push origin main         # Auto-deploy via GitHub Actions
+# Manual: Settings → Pages → Deploy from branch
 ```
 
 ## Code Style
@@ -81,9 +88,17 @@ npm run test:all            # Run all tests
 4. **Performance Tests**: Map load time < 2s
 
 ## Recent Changes
+- 002-updated-spec-it: Added URL parameter support and GitHub Pages deployment
 - 001-build-an-application: Initial implementation with Leaflet.js and OpenStreetMap
 
 ## Feature-Specific Notes
+
+### URL Parameter Support (002)
+- Parse GPS coordinates from URL: `?coords=lat,lng&zoom=15`
+- GitHub Pages deployment with GitHub Actions
+- URLSearchParams API for parsing
+- Backward compatible with direct navigation
+- Shareable/bookmarkable links
 
 ### GPS Coordinate Input Feature (001)
 - Single HTML file application

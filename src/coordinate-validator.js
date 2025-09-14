@@ -189,12 +189,134 @@ class CoordinateValidator {
 
     /**
      * Gets coordinate validation error message for specific error type
-     * 
+     *
      * @param {string} errorType - The error type key
      * @returns {string} Error message
      */
     getErrorMessage(errorType) {
         return this.ERROR_MESSAGES[errorType] || 'Unknown validation error';
+    }
+
+    /**
+     * Validates URL-encoded coordinate string
+     *
+     * @param {string} urlCoordinateString - URL-encoded coordinate string
+     * @returns {Object} Validation result object
+     */
+    validateURLCoordinates(urlCoordinateString) {
+        // Handle null, undefined, or empty input
+        if (!urlCoordinateString || urlCoordinateString.trim() === '') {
+            return {
+                isValid: false,
+                latitude: null,
+                longitude: null,
+                error: this.ERROR_MESSAGES.EMPTY_INPUT
+            };
+        }
+
+        // Decode URL-encoded string
+        const decodedString = this.decodeURLCoordinateString(urlCoordinateString);
+
+        // Use existing validation logic
+        return this.validateCoordinates(decodedString);
+    }
+
+    /**
+     * Parses URL-encoded coordinate string into latitude and longitude
+     *
+     * @param {string} urlCoordinateString - URL-encoded coordinate string
+     * @returns {Object|null} Parsed coordinates or null if invalid
+     */
+    parseURLCoordinates(urlCoordinateString) {
+        if (!urlCoordinateString) {
+            return null;
+        }
+
+        // Decode URL-encoded string
+        const decodedString = this.decodeURLCoordinateString(urlCoordinateString);
+
+        // Use existing parsing logic
+        return this.parseCoordinates(decodedString);
+    }
+
+    /**
+     * Formats coordinates for URL with proper encoding
+     *
+     * @param {number} latitude - Latitude value
+     * @param {number} longitude - Longitude value
+     * @param {number} precision - Decimal places to include (default: 4)
+     * @returns {string} URL-encoded coordinate string
+     */
+    formatCoordinatesForURL(latitude, longitude, precision = 4) {
+        // Validate coordinates
+        if (!this.isValidLatitude(latitude) || !this.isValidLongitude(longitude)) {
+            throw new Error('Invalid coordinates provided for URL formatting');
+        }
+
+        const lat = parseFloat(latitude.toFixed(precision));
+        const lon = parseFloat(longitude.toFixed(precision));
+
+        const coordString = `${lat},${lon}`;
+        return encodeURIComponent(coordString);
+    }
+
+    /**
+     * Checks if a string is a valid URL coordinate format
+     *
+     * @param {string} coordinateString - Coordinate string to validate
+     * @returns {boolean} True if format is valid
+     */
+    isValidURLCoordinateFormat(coordinateString) {
+        if (!coordinateString || typeof coordinateString !== 'string') {
+            return false;
+        }
+
+        // Try to decode and parse
+        try {
+            const decoded = this.decodeURLCoordinateString(coordinateString);
+            const parsed = this.parseCoordinates(decoded);
+            return parsed !== null;
+        } catch (error) {
+            return false;
+        }
+    }
+
+    /**
+     * Decodes URL-encoded coordinate string
+     *
+     * @param {string} urlCoordinateString - URL-encoded coordinate string
+     * @returns {string} Decoded coordinate string
+     */
+    decodeURLCoordinateString(urlCoordinateString) {
+        if (!urlCoordinateString) {
+            return '';
+        }
+
+        if (typeof urlCoordinateString !== 'string') {
+            return '';
+        }
+
+        try {
+            // Handle multiple levels of encoding
+            let decoded = urlCoordinateString;
+            let previousDecoded = '';
+
+            // Keep decoding until no more changes occur (max 5 iterations for safety)
+            let iterations = 0;
+            while (decoded !== previousDecoded && iterations < 5) {
+                previousDecoded = decoded;
+                decoded = decodeURIComponent(decoded);
+                iterations++;
+            }
+
+            // Handle plus signs as spaces (common in URL encoding)
+            decoded = decoded.replace(/\+/g, ' ');
+
+            return decoded;
+        } catch (error) {
+            console.warn('Failed to decode URL coordinate string:', error);
+            return urlCoordinateString; // Return original if decoding fails
+        }
     }
 }
 
